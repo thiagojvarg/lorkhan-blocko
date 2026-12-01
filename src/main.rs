@@ -12,8 +12,9 @@ fn main() -> eframe::Result {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title("Lorkhan Blocko")
             .with_inner_size([960.0, 640.0])
+            .with_maximized(true)
             .with_min_inner_size([520.0, 360.0]),
-        centered: true,
+        persist_window: false,
         ..Default::default()
     };
     eframe::run_native(

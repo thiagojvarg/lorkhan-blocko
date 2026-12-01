@@ -224,7 +224,6 @@ pub struct BlockoApp {
     allow_close: bool,
     window_title: String,
     first_frame: bool,
-    center_window: bool,
 }
 
 impl BlockoApp {
@@ -239,7 +238,6 @@ impl BlockoApp {
             allow_close: false,
             window_title: String::new(),
             first_frame: true,
-            center_window: false,
         }
     }
 
@@ -614,23 +612,9 @@ impl eframe::App for BlockoApp {
         self.dialogs(&ctx);
         if self.first_frame {
             self.first_frame = false;
-            let monitor_points = ctx
-                .input(|input| input.viewport().monitor_size)
-                .unwrap_or(egui::vec2(960.0, 540.0));
-            let monitor_pixels = monitor_points * ctx.pixels_per_point();
             let target_scale = desktop_scale().unwrap_or_else(|| ctx.pixels_per_point());
-            let desired_pixels = egui::vec2(
-                (monitor_pixels.x * 0.72).clamp(720.0, 1440.0),
-                (monitor_pixels.y * 0.78).clamp(460.0, 900.0),
-            );
             ctx.set_pixels_per_point(target_scale);
-            ctx.send_viewport_cmd(ViewportCommand::InnerSize(desired_pixels / target_scale));
-            self.center_window = true;
-        } else if self.center_window {
-            self.center_window = false;
-            if let Some(command) = ViewportCommand::center_on_screen(&ctx) {
-                ctx.send_viewport_cmd(command);
-            }
+            ctx.send_viewport_cmd(ViewportCommand::Maximized(true));
         }
     }
 }
