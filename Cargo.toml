@@ -1,0 +1,29 @@
+[package]
+name = "lorkhan-blocko"
+version = "1.0.0"
+edition = "2024"
+description = "Lorkhan Blocko — editor de texto plano, pequeño, rápido y eficiente."
+authors = ["Thiago Joel Velozo"]
+categories = ["gui", "text-processing"]
+keywords = ["notas", "editor", "texto", "lorkhan"]
+
+[dependencies]
+eframe = "0.37.0"
+rfd = "0.18.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+codegen-units = 1
+
+[package.metadata.deb]
+maintainer = "Thiago Joel Velozo"
+copyright = "2026, Thiago Joel Velozo"
+section = "utils"
+priority = "optional"
+depends = "$auto"
+extended-description = """
+Editor de texto plano, pequeño, rápido y eficiente, del ecosistema Lorkhan.
+Abre, escribe y guarda documentos de texto sin distracciones, sin cuentas y
+sin conexión a Internet. Interfaz sobria con temas claro y oscuro."""
