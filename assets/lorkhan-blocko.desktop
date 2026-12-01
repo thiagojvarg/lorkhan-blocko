@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Lorkhan Blocko
+GenericName=Editor de texto
+Comment=Editor de texto plano, pequeño, rápido y eficiente
+Exec=lorkhan-blocko %F
+Icon=lorkhan-blocko
+Terminal=false
+Categories=Utility;TextEditor;
+MimeType=text/plain;
+Keywords=notas;texto;editor;txt;
+StartupNotify=true
+StartupWMClass=lorkhan-blocko

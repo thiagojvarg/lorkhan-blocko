@@ -11,6 +11,9 @@ keywords = ["notas", "editor", "texto", "lorkhan"]
 eframe = "0.37.0"
 rfd = "0.18.0"
 
+[build-dependencies]
+winresource = "0.1"
+
 [profile.release]
 opt-level = 3
 lto = "thin"
@@ -23,6 +26,15 @@ copyright = "2026, Thiago Joel Velozo"
 section = "utils"
 priority = "optional"
 depends = "$auto"
+
+assets = [
+    { source = "target/release/lorkhan-blocko", dest = "usr/bin/lorkhan-blocko", mode = "755" },
+    { source = "assets/lorkhan-blocko.desktop", dest = "usr/share/applications/lorkhan-blocko.desktop", mode = "644" },
+    { source = "assets/lorkhan-blocko-512.png", dest = "usr/share/icons/hicolor/512x512/apps/lorkhan-blocko.png", mode = "644" },
+    { source = "assets/lorkhan-blocko-256.png", dest = "usr/share/icons/hicolor/256x256/apps/lorkhan-blocko.png", mode = "644" },
+    { source = "assets/lorkhan-blocko-48.png", dest = "usr/share/icons/hicolor/48x48/apps/lorkhan-blocko.png", mode = "644" },
+]
+
 extended-description = """
 Editor de texto plano, pequeño, rápido y eficiente, del ecosistema Lorkhan.
 Abre, escribe y guarda documentos de texto sin distracciones, sin cuentas y
