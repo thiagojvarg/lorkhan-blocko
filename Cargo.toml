@@ -9,6 +9,7 @@ keywords = ["notas", "editor", "texto", "lorkhan"]
 
 [dependencies]
 eframe = "0.37.0"
+image = "0.25"
 rfd = "0.18.0"
 
 [build-dependencies]

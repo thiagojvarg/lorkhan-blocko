@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use eframe::egui::{
     self, Align, Button, Frame, Id, Key, Layout, Margin, Modifiers, RichText, Stroke, TextEdit,
@@ -121,22 +121,24 @@ mod theme {
             visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, self.text_primary);
             visuals.widgets.inactive.corner_radius = radius;
 
-            let hover = mix(self.surface_raised, self.accent, 0.18);
+            let hover = mix(self.surface_raised, self.text_primary, 0.07);
             visuals.widgets.hovered.bg_fill = hover;
             visuals.widgets.hovered.weak_bg_fill = hover;
-            visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, self.accent);
+            visuals.widgets.hovered.bg_stroke =
+                Stroke::new(1.0, mix(self.border, self.text_secondary, 0.5));
             visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, self.text_primary);
             visuals.widgets.hovered.corner_radius = radius;
 
-            visuals.widgets.active.bg_fill = self.accent_pressed;
-            visuals.widgets.active.weak_bg_fill = self.accent_pressed;
-            visuals.widgets.active.bg_stroke = Stroke::new(1.0, self.accent_pressed);
+            let pressed = mix(self.surface_raised, self.bg, 0.55);
+            visuals.widgets.active.bg_fill = pressed;
+            visuals.widgets.active.weak_bg_fill = pressed;
+            visuals.widgets.active.bg_stroke = Stroke::new(1.0, self.border);
             visuals.widgets.active.fg_stroke = Stroke::new(1.0, self.text_primary);
             visuals.widgets.active.corner_radius = radius;
 
             visuals.widgets.open.bg_fill = hover;
             visuals.widgets.open.weak_bg_fill = hover;
-            visuals.widgets.open.bg_stroke = Stroke::new(1.0, self.accent);
+            visuals.widgets.open.bg_stroke = Stroke::new(1.0, mix(self.border, self.accent, 0.5));
             visuals.widgets.open.fg_stroke = Stroke::new(1.0, self.text_primary);
             visuals.widgets.open.corner_radius = radius;
 
@@ -174,7 +176,7 @@ mod theme {
             ]
             .into();
             style.spacing.item_spacing = egui::vec2(12.0, 8.0);
-            style.spacing.button_padding = egui::vec2(8.0, 4.0);
+            style.spacing.button_padding = egui::vec2(12.0, 8.0);
             style.spacing.window_margin = Margin::same(12);
             style.spacing.menu_margin = Margin::same(8);
             style.spacing.interact_size = egui::vec2(24.0, 24.0);
@@ -192,7 +194,7 @@ mod theme {
         )
     }
 
-    fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+    pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
         let lerp = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
         Color32::from_rgb(lerp(a.r(), b.r()), lerp(a.g(), b.g()), lerp(a.b(), b.b()))
     }
@@ -224,11 +226,24 @@ pub struct BlockoApp {
     allow_close: bool,
     window_title: String,
     first_frame: bool,
+    show_welcome: bool,
+    focus_editor: bool,
+    recents: Vec<PathBuf>,
+    logo: Option<egui::TextureHandle>,
 }
 
 impl BlockoApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         theme::install(&cc.egui_ctx);
+        let logo = image::load_from_memory(include_bytes!("../assets/lorkhan-blocko-256.png"))
+            .ok()
+            .map(|image| {
+                let rgba = image.to_rgba8();
+                let size = [rgba.width() as usize, rgba.height() as usize];
+                let pixels = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+                cc.egui_ctx
+                    .load_texture("logo", pixels, egui::TextureOptions::LINEAR)
+            });
         Self {
             doc: Document::new(),
             buffer: String::new(),
@@ -238,12 +253,21 @@ impl BlockoApp {
             allow_close: false,
             window_title: String::new(),
             first_frame: true,
+            show_welcome: true,
+            focus_editor: false,
+            recents: file_operations::recent_files(),
+            logo,
         }
     }
 
     fn sync_buffer(&mut self) {
         self.buffer.clear();
         self.buffer.push_str(self.doc.text());
+    }
+
+    fn remember(&mut self, path: &Path) {
+        file_operations::remember_recent(path);
+        self.recents = file_operations::recent_files();
     }
 
     fn request(&mut self, ctx: &egui::Context, action: PendingAction) {
@@ -260,11 +284,16 @@ impl BlockoApp {
             PendingAction::New => {
                 self.doc.reset();
                 self.sync_buffer();
+                self.show_welcome = false;
+                self.focus_editor = true;
             }
             PendingAction::Open(path) => match file_operations::read_text(&path) {
                 Ok(text) => {
-                    self.doc.load(path, text);
+                    self.doc.load(path.clone(), text);
                     self.sync_buffer();
+                    self.show_welcome = false;
+                    self.focus_editor = true;
+                    self.remember(&path);
                 }
                 Err(error) => self.dialog = Some(Dialog::Error(error)),
             },
@@ -287,6 +316,7 @@ impl BlockoApp {
             Some(path) => match file_operations::write_text(&path, self.doc.text()) {
                 Ok(()) => {
                     self.doc.mark_saved();
+                    self.remember(&path);
                     true
                 }
                 Err(error) => {
@@ -303,8 +333,9 @@ impl BlockoApp {
         match file_operations::save_dialog(current.as_deref()) {
             Some(path) => match file_operations::write_text(&path, self.doc.text()) {
                 Ok(()) => {
-                    self.doc.set_path(path);
+                    self.doc.set_path(path.clone());
                     self.doc.mark_saved();
+                    self.remember(&path);
                     true
                 }
                 Err(error) => {
@@ -387,6 +418,10 @@ impl BlockoApp {
             .frame(frame)
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
+                    if let Some(logo) = &self.logo {
+                        ui.add(egui::Image::new(logo).fit_to_exact_size(egui::vec2(22.0, 22.0)));
+                        ui.add_space(6.0);
+                    }
                     ui.label(
                         RichText::new("Lorkhan Blocko")
                             .strong()
@@ -394,19 +429,20 @@ impl BlockoApp {
                     );
                     ui.add_space(8.0);
                     ui.menu_button("Archivo", |ui| {
-                        if menu_item(ui, "Nuevo", "Ctrl+N", true, &self.theme).clicked() {
+                        ui.set_min_width(260.0);
+                        if row_button(ui, "Nuevo", "Ctrl+N", true, &self.theme).clicked() {
                             ui.close();
                             self.request(&ctx, PendingAction::New);
                         }
-                        if menu_item(ui, "Abrir…", "Ctrl+O", true, &self.theme).clicked() {
+                        if row_button(ui, "Abrir…", "Ctrl+O", true, &self.theme).clicked() {
                             ui.close();
                             self.open_document(&ctx);
                         }
-                        if menu_item(ui, "Guardar", "Ctrl+S", true, &self.theme).clicked() {
+                        if row_button(ui, "Guardar", "Ctrl+S", true, &self.theme).clicked() {
                             ui.close();
                             self.save();
                         }
-                        if menu_item(ui, "Guardar como…", "Ctrl+Shift+S", true, &self.theme)
+                        if row_button(ui, "Guardar como…", "Ctrl+Shift+S", true, &self.theme)
                             .clicked()
                         {
                             ui.close();
@@ -414,14 +450,15 @@ impl BlockoApp {
                         }
                     });
                     ui.menu_button("Editar", |ui| {
+                        ui.set_min_width(260.0);
                         let can_undo = self.doc.can_undo();
-                        if menu_item(ui, "Deshacer", "Ctrl+Z", can_undo, &self.theme).clicked() {
+                        if row_button(ui, "Deshacer", "Ctrl+Z", can_undo, &self.theme).clicked() {
                             ui.close();
                             self.doc.undo();
                             self.sync_buffer();
                         }
                         let can_redo = self.doc.can_redo();
-                        if menu_item(ui, "Rehacer", "Ctrl+Y", can_redo, &self.theme).clicked() {
+                        if row_button(ui, "Rehacer", "Ctrl+Y", can_redo, &self.theme).clicked() {
                             ui.close();
                             self.doc.redo();
                             self.sync_buffer();
@@ -431,10 +468,24 @@ impl BlockoApp {
                         self.save();
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.selectable_value(&mut dark, true, "Oscuro");
-                        ui.selectable_value(&mut dark, false, "Claro");
+                        if chip(ui, "Oscuro", dark, &self.theme).clicked() {
+                            dark = true;
+                        }
+                        if chip(ui, "Claro", !dark, &self.theme).clicked() {
+                            dark = false;
+                        }
                         ui.separator();
-                        ui.label(RichText::new(self.doc.title()).color(self.theme.text_secondary));
+                        if !self.show_welcome {
+                            if self.doc.is_modified() {
+                                ui.label(RichText::new("•").color(self.theme.warning));
+                            }
+                            let response = ui.label(
+                                RichText::new(self.doc.title()).color(self.theme.text_secondary),
+                            );
+                            if let Some(path) = self.doc.path() {
+                                response.on_hover_text(path.display().to_string());
+                            }
+                        }
                     });
                 });
             });
@@ -477,6 +528,80 @@ impl BlockoApp {
             });
     }
 
+    fn welcome(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        let mut new_clicked = false;
+        let mut open_clicked = false;
+        let mut recent_clicked: Option<PathBuf> = None;
+        egui::CentralPanel::default()
+            .frame(
+                Frame::new()
+                    .fill(self.theme.bg)
+                    .inner_margin(Margin::same(12)),
+            )
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    ui.add_space(56.0);
+                    if let Some(logo) = &self.logo {
+                        ui.add(egui::Image::new(logo).fit_to_exact_size(egui::vec2(96.0, 96.0)));
+                        ui.add_space(16.0);
+                    }
+                    ui.label(
+                        RichText::new("Lorkhan Blocko")
+                            .size(28.0)
+                            .color(self.theme.text_primary),
+                    );
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new("Escribí, guardá y continuá.")
+                            .color(self.theme.text_secondary),
+                    );
+                    ui.add_space(28.0);
+                    let (new_response, open_response) = welcome_buttons(ui, &self.theme);
+                    if new_response.clicked() {
+                        new_clicked = true;
+                    }
+                    if open_response.clicked() {
+                        open_clicked = true;
+                    }
+                    ui.add_space(40.0);
+                    if self.recents.is_empty() {
+                        ui.label(
+                            RichText::new("Todavía no hay archivos recientes.")
+                                .small()
+                                .color(self.theme.text_muted),
+                        );
+                    } else {
+                        ui.label(
+                            RichText::new("Archivos recientes")
+                                .small()
+                                .color(self.theme.text_muted),
+                        );
+                        ui.add_space(8.0);
+                        for entry in self.recents.clone() {
+                            let name = entry
+                                .file_name()
+                                .map(|name| name.to_string_lossy().into_owned())
+                                .unwrap_or_default();
+                            let path = entry.parent().map(display_path).unwrap_or_default();
+                            if recent_row(ui, &name, &path, &self.theme).clicked() {
+                                recent_clicked = Some(entry);
+                            }
+                        }
+                    }
+                });
+            });
+        if new_clicked {
+            self.request(&ctx, PendingAction::New);
+        }
+        if open_clicked {
+            self.open_document(&ctx);
+        }
+        if let Some(path) = recent_clicked {
+            self.request(&ctx, PendingAction::Open(path));
+        }
+    }
+
     fn editor(&mut self, ui: &mut egui::Ui) {
         egui::CentralPanel::default()
             .frame(
@@ -502,8 +627,9 @@ impl BlockoApp {
                         if response.changed() {
                             self.doc.apply_edit(&self.buffer);
                         }
-                        if self.first_frame {
+                        if self.first_frame || self.focus_editor {
                             response.request_focus();
+                            self.focus_editor = false;
                         }
                     });
             });
@@ -605,9 +731,13 @@ impl eframe::App for BlockoApp {
         let ctx = ui.ctx().clone();
         self.handle_shortcuts(&ctx);
         self.handle_close_request(&ctx);
-        self.top_bar(ui);
-        self.bottom_bar(ui);
-        self.editor(ui);
+        if self.show_welcome {
+            self.welcome(ui);
+        } else {
+            self.top_bar(ui);
+            self.bottom_bar(ui);
+            self.editor(ui);
+        }
         self.sync_window_title(&ctx);
         self.dialogs(&ctx);
         if self.first_frame {
@@ -667,29 +797,184 @@ fn desktop_scale() -> Option<f32> {
     }
 }
 
-fn menu_item(
+fn display_path(path: &Path) -> String {
+    let home = ["HOME", "USERPROFILE"]
+        .iter()
+        .find_map(std::env::var_os)
+        .map(PathBuf::from);
+    if let Some(rel) = home.and_then(|home| path.strip_prefix(home).ok()) {
+        return format!("~/{}", rel.to_string_lossy());
+    }
+    path.to_string_lossy().into_owned()
+}
+
+fn button_font(ui: &egui::Ui) -> egui::FontId {
+    ui.style()
+        .text_styles
+        .get(&TextStyle::Button)
+        .cloned()
+        .unwrap_or_else(|| egui::FontId::proportional(12.0))
+}
+
+fn small_font(ui: &egui::Ui) -> egui::FontId {
+    ui.style()
+        .text_styles
+        .get(&TextStyle::Small)
+        .cloned()
+        .unwrap_or_else(|| egui::FontId::proportional(11.0))
+}
+
+fn row_background(
+    response: &egui::Response,
+    enabled: bool,
+    theme: &Theme,
+) -> Option<egui::Color32> {
+    if !enabled {
+        None
+    } else if response.is_pointer_button_down_on() {
+        Some(theme::mix(theme.surface_raised, theme.bg, 0.55))
+    } else if response.hovered() {
+        Some(theme::mix(theme.surface_raised, theme.text_primary, 0.07))
+    } else {
+        None
+    }
+}
+
+fn row_button(
     ui: &mut egui::Ui,
     label: &str,
-    shortcut: &str,
+    detail: &str,
     enabled: bool,
     theme: &Theme,
 ) -> egui::Response {
-    ui.horizontal(|ui| {
-        ui.set_min_width(240.0);
-        ui.spacing_mut().item_spacing.x = 24.0;
-        let response = ui.add_enabled(
-            enabled,
-            Button::new(RichText::new(label).color(theme.text_primary)),
+    let width = ui.available_width().max(240.0);
+    let (rect, response) = ui
+        .add_enabled_ui(enabled, |ui| {
+            ui.allocate_exact_size(egui::vec2(width, 30.0), egui::Sense::click())
+        })
+        .inner;
+    if let Some(bg) = row_background(&response, enabled, theme) {
+        ui.painter()
+            .rect_filled(rect, egui::CornerRadius::same(6), bg);
+    }
+    let label_color = if enabled {
+        theme.text_primary
+    } else {
+        theme.text_muted
+    };
+    ui.painter().text(
+        rect.left_center() + egui::vec2(10.0, 0.0),
+        egui::Align2::LEFT_CENTER,
+        label,
+        button_font(ui),
+        label_color,
+    );
+    if !detail.is_empty() {
+        ui.painter().text(
+            rect.right_center() - egui::vec2(10.0, 0.0),
+            egui::Align2::RIGHT_CENTER,
+            detail,
+            small_font(ui),
+            theme.text_muted,
         );
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            ui.label(RichText::new(shortcut).small().color(theme.text_muted));
-        });
-        response
-    })
-    .inner
+    }
+    response
+}
+
+fn recent_row(ui: &mut egui::Ui, name: &str, path: &str, theme: &Theme) -> egui::Response {
+    let width = ui.available_width().min(560.0);
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, 48.0), egui::Sense::click());
+    if let Some(bg) = row_background(&response, true, theme) {
+        ui.painter()
+            .rect_filled(rect, egui::CornerRadius::same(6), bg);
+    }
+    ui.painter().text(
+        rect.left_top() + egui::vec2(12.0, 10.0),
+        egui::Align2::LEFT_TOP,
+        name,
+        button_font(ui),
+        theme.text_primary,
+    );
+    ui.painter().text(
+        rect.left_top() + egui::vec2(12.0, 28.0),
+        egui::Align2::LEFT_TOP,
+        path,
+        small_font(ui),
+        theme.text_muted,
+    );
+    response
+}
+
+fn chip(ui: &mut egui::Ui, label: &str, selected: bool, theme: &Theme) -> egui::Response {
+    let color = if selected {
+        theme.accent
+    } else {
+        theme.text_secondary
+    };
+    let galley = ui
+        .ctx()
+        .fonts_mut(|fonts| fonts.layout_no_wrap(label.to_owned(), button_font(ui), color));
+    let desired = galley.size() + egui::vec2(16.0, 8.0);
+    let (rect, response) = ui.allocate_exact_size(desired, egui::Sense::click());
+    let bg = if selected {
+        Some(theme::mix(theme.surface_raised, theme.accent, 0.12))
+    } else {
+        row_background(&response, true, theme)
+    };
+    if let Some(bg) = bg {
+        ui.painter()
+            .rect_filled(rect, egui::CornerRadius::same(6), bg);
+    }
+    ui.painter()
+        .galley(rect.center() - galley.size() / 2.0, galley, color);
+    response
+}
+
+fn welcome_buttons(ui: &mut egui::Ui, theme: &Theme) -> (egui::Response, egui::Response) {
+    let width_of = |ui: &egui::Ui, text: &str| {
+        ui.ctx()
+            .fonts_mut(|fonts| {
+                fonts.layout_no_wrap(text.to_owned(), button_font(ui), theme.text_primary)
+            })
+            .size()
+            .x
+            + 44.0
+    };
+    let width_new = width_of(ui, "Nuevo documento");
+    let width_open = width_of(ui, "Abrir archivo…");
+    let height = 34.0;
+    let gap = 12.0;
+    let (row, _) = ui.allocate_exact_size(
+        egui::vec2(width_new + gap + width_open, height),
+        egui::Sense::hover(),
+    );
+    let response_new = with_primary_visuals(ui, theme, |ui| {
+        ui.put(
+            egui::Rect::from_min_size(row.min, egui::vec2(width_new, height)),
+            Button::new(RichText::new("Nuevo documento").strong()),
+        )
+    });
+    let response_open = ui.put(
+        egui::Rect::from_min_size(
+            row.min + egui::vec2(width_new + gap, 0.0),
+            egui::vec2(width_open, height),
+        ),
+        Button::new("Abrir archivo…"),
+    );
+    (response_new, response_open)
 }
 
 fn primary_button(ui: &mut egui::Ui, label: &str, theme: &Theme) -> egui::Response {
+    with_primary_visuals(ui, theme, |ui| {
+        ui.add(Button::new(RichText::new(label).strong()))
+    })
+}
+
+fn with_primary_visuals<T>(
+    ui: &mut egui::Ui,
+    theme: &Theme,
+    add: impl FnOnce(&mut egui::Ui) -> T,
+) -> T {
     let restore = ui.visuals_mut().widgets.clone();
     {
         let widgets = &mut ui.visuals_mut().widgets;
@@ -706,9 +991,9 @@ fn primary_button(ui: &mut egui::Ui, label: &str, theme: &Theme) -> egui::Respon
         widgets.active.bg_stroke = Stroke::new(1.0, theme.accent_pressed);
         widgets.active.fg_stroke = Stroke::new(1.0, theme.text_on_accent);
     }
-    let response = ui.add(Button::new(RichText::new(label).strong()));
+    let out = add(ui);
     ui.visuals_mut().widgets = restore;
-    response
+    out
 }
 
 fn destructive_button(ui: &mut egui::Ui, label: &str, theme: &Theme) -> egui::Response {
