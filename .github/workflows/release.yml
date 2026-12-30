@@ -183,13 +183,13 @@ jobs:
               <div class="card">
                 <h3>🐧 Linux</h3>
                 <p>Ejecutable nativo + paquete .deb (Debian/Ubuntu)</p>
-                <a class="btn" href="https://github.com/thiagojv/lorkhan-blocko/releases/latest/download/lorkhan-blocko">Descargar binario</a>
-                <a class="btn btn-secondary" style="margin-left: 0.5rem;" href="https://github.com/thiagojv/lorkhan-blocko/releases/latest/download/lorkhan-blocko_1.0.0_amd64.deb">Descargar .deb</a>
+                <a class="btn" href="https://github.com/thiagojvarg/lorkhan-blocko/releases/latest/download/lorkhan-blocko">Descargar binario</a>
+                <a class="btn btn-secondary" style="margin-left: 0.5rem;" href="https://github.com/thiagojvarg/lorkhan-blocko/releases/latest/download/lorkhan-blocko_1.0.0_amd64.deb">Descargar .deb</a>
               </div>
               <div class="card">
                 <h3>🪟 Windows</h3>
                 <p>Ejecutable portátil .exe (sin instalación)</p>
-                <a class="btn" href="https://github.com/thiagojv/lorkhan-blocko/releases/latest/download/lorkhan-blocko.exe">Descargar .exe</a>
+                <a class="btn" href="https://github.com/thiagojvarg/lorkhan-blocko/releases/latest/download/lorkhan-blocko.exe">Descargar .exe</a>
               </div>
             </div>
 
@@ -208,8 +208,8 @@ jobs:
             </div>
 
             <footer>
-              <p>Parte del ecosistema <a href="https://github.com/thiagojv">Lorkhan</a> · Desarrollado por Thiago Joel Velozo</p>
-              <p><a href="https://github.com/thiagojv/lorkhan-blocko">Código fuente</a> · Licencia MIT</p>
+              <p>Parte del ecosistema <a href="https://github.com/thiagojvarg">Lorkhan</a> · Desarrollado por Thiago Joel Velozo</p>
+              <p><a href="https://github.com/thiagojvarg/lorkhan-blocko">Código fuente</a> · Licencia MIT</p>
             </footer>
           </body>
           </html>
