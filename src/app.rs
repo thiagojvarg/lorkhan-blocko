@@ -30,7 +30,6 @@ mod theme {
         pub accent_pressed: Color32,
         pub selection: Color32,
         pub danger: Color32,
-        pub success: Color32,
         pub warning: Color32,
     }
 
@@ -38,44 +37,42 @@ mod theme {
         pub fn dark() -> Self {
             Self {
                 dark: true,
-                bg: hex(0x151816),
-                surface: hex(0x1D221F),
-                surface_raised: hex(0x252B27),
-                surface_subtle: hex(0x202622),
-                border: hex(0x343C36),
-                text_primary: hex(0xE8ECE8),
-                text_secondary: hex(0xA5AEA7),
-                text_muted: hex(0x78837B),
-                text_on_accent: hex(0x151816),
-                accent: hex(0x789681),
-                accent_hover: hex(0x8BA995),
-                accent_pressed: hex(0x607D69),
-                selection: hex(0x34473A),
-                danger: hex(0xC87979),
-                success: hex(0x83A98A),
-                warning: hex(0xC6A36D),
+                bg: hex(0x0F0F0F),
+                surface: hex(0x161616),
+                surface_raised: hex(0x1E1E1E),
+                surface_subtle: hex(0x121212),
+                border: hex(0x2B2B2B),
+                text_primary: hex(0xF2F2F2),
+                text_secondary: hex(0xAAAAAA),
+                text_muted: hex(0x767676),
+                text_on_accent: hex(0x0F0F0F),
+                accent: hex(0xF2F2F2),
+                accent_hover: hex(0xFFFFFF),
+                accent_pressed: hex(0xCFCFCF),
+                selection: hex(0x3D3D3D),
+                danger: hex(0xEDEDED),
+                warning: hex(0xC9C9C9),
             }
         }
 
         pub fn light() -> Self {
             Self {
                 dark: false,
-                bg: hex(0xF1F2ED),
-                surface: hex(0xFAFAF7),
+                bg: hex(0xFCFCFC),
+                surface: hex(0xEFEFEF),
                 surface_raised: hex(0xFFFFFF),
-                surface_subtle: hex(0xE9ECE6),
-                border: hex(0xD8DED6),
-                text_primary: hex(0x222923),
-                text_secondary: hex(0x667168),
-                text_muted: hex(0x818B83),
-                text_on_accent: hex(0xFAFAF7),
-                accent: hex(0x52745C),
-                accent_hover: hex(0x42634D),
-                accent_pressed: hex(0x365440),
-                selection: hex(0xDCE8DD),
-                danger: hex(0xA95050),
-                success: hex(0x477D55),
-                warning: hex(0x946E35),
+                surface_subtle: hex(0xE6E6E6),
+                border: hex(0xB0B0B0),
+                text_primary: hex(0x1A1A1A),
+                text_secondary: hex(0x444444),
+                text_muted: hex(0x666666),
+                text_on_accent: hex(0xFCFCFC),
+                accent: hex(0x1A1A1A),
+                accent_hover: hex(0x000000),
+                accent_pressed: hex(0x333333),
+                selection: hex(0xB3D4FC),
+                danger: hex(0x1A1A1A),
+                warning: hex(0x333333),
             }
         }
 
@@ -97,31 +94,31 @@ mod theme {
             visuals.panel_fill = self.surface;
             visuals.window_fill = self.surface_raised;
             visuals.window_stroke = Stroke::new(1.0, self.border);
-            visuals.window_corner_radius = CornerRadius::same(10);
-            visuals.menu_corner_radius = CornerRadius::same(8);
+            visuals.window_corner_radius = CornerRadius::same(4);
+            visuals.menu_corner_radius = CornerRadius::same(2);
             visuals.extreme_bg_color = self.surface_subtle;
             visuals.faint_bg_color = self.surface_subtle;
             visuals.code_bg_color = self.surface_subtle;
             visuals.override_text_color = Some(self.text_primary);
             visuals.selection.bg_fill = self.selection;
-            visuals.selection.stroke = Stroke::new(1.0, self.accent);
+            visuals.selection.stroke = Stroke::new(1.0, self.border);
             visuals.hyperlink_color = self.accent;
             visuals.error_fg_color = self.danger;
             visuals.warn_fg_color = self.warning;
 
-            let radius = CornerRadius::same(6);
+            let radius = CornerRadius::same(2);
             visuals.widgets.noninteractive.bg_fill = self.surface;
             visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, self.border);
             visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, self.text_secondary);
             visuals.widgets.noninteractive.corner_radius = radius;
 
-            visuals.widgets.inactive.bg_fill = self.surface_raised;
-            visuals.widgets.inactive.weak_bg_fill = self.surface_raised;
+            visuals.widgets.inactive.bg_fill = self.surface;
+            visuals.widgets.inactive.weak_bg_fill = self.surface;
             visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, self.border);
             visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, self.text_primary);
             visuals.widgets.inactive.corner_radius = radius;
 
-            let hover = mix(self.surface_raised, self.text_primary, 0.07);
+            let hover = mix(self.surface, self.text_primary, 0.08);
             visuals.widgets.hovered.bg_fill = hover;
             visuals.widgets.hovered.weak_bg_fill = hover;
             visuals.widgets.hovered.bg_stroke =
@@ -129,7 +126,7 @@ mod theme {
             visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, self.text_primary);
             visuals.widgets.hovered.corner_radius = radius;
 
-            let pressed = mix(self.surface_raised, self.bg, 0.55);
+            let pressed = mix(self.surface, self.bg, 0.6);
             visuals.widgets.active.bg_fill = pressed;
             visuals.widgets.active.weak_bg_fill = pressed;
             visuals.widgets.active.bg_stroke = Stroke::new(1.0, self.border);
@@ -138,9 +135,12 @@ mod theme {
 
             visuals.widgets.open.bg_fill = hover;
             visuals.widgets.open.weak_bg_fill = hover;
-            visuals.widgets.open.bg_stroke = Stroke::new(1.0, mix(self.border, self.accent, 0.5));
+            visuals.widgets.open.bg_stroke = Stroke::new(1.0, mix(self.border, self.text_primary, 0.35));
             visuals.widgets.open.fg_stroke = Stroke::new(1.0, self.text_primary);
             visuals.widgets.open.corner_radius = radius;
+
+            // Focus ring via widget interaction state - use hovered for focus indication
+            // egui 0.37 doesn't have focused widget state separately
 
             ctx.set_visuals_of(
                 if self.dark {
@@ -158,20 +158,20 @@ mod theme {
             style.text_styles = [
                 (
                     TextStyle::Heading,
-                    FontId::new(18.0, FontFamily::Proportional),
+                    FontId::new(20.0, FontFamily::Proportional),
                 ),
-                (TextStyle::Body, FontId::new(13.0, FontFamily::Proportional)),
+                (TextStyle::Body, FontId::new(14.0, FontFamily::Proportional)),
                 (
                     TextStyle::Button,
-                    FontId::new(12.0, FontFamily::Proportional),
+                    FontId::new(13.0, FontFamily::Proportional),
                 ),
                 (
                     TextStyle::Small,
-                    FontId::new(11.0, FontFamily::Proportional),
+                    FontId::new(11.5, FontFamily::Proportional),
                 ),
                 (
                     TextStyle::Monospace,
-                    FontId::new(14.0, FontFamily::Monospace),
+                    FontId::new(16.0, FontFamily::Monospace),
                 ),
             ]
             .into();
@@ -179,7 +179,7 @@ mod theme {
             style.spacing.button_padding = egui::vec2(12.0, 8.0);
             style.spacing.window_margin = Margin::same(12);
             style.spacing.menu_margin = Margin::same(8);
-            style.spacing.interact_size = egui::vec2(24.0, 24.0);
+            style.spacing.interact_size = egui::vec2(26.0, 26.0);
         });
         Theme::dark().apply_visuals(ctx);
         Theme::light().apply_visuals(ctx);
@@ -230,6 +230,8 @@ pub struct BlockoApp {
     focus_editor: bool,
     recents: Vec<PathBuf>,
     logo: Option<egui::TextureHandle>,
+    shot_done: bool,
+    welcome_content_height: f32,
 }
 
 impl BlockoApp {
@@ -238,16 +240,24 @@ impl BlockoApp {
         let logo = image::load_from_memory(include_bytes!("../assets/lorkhan-blocko-256.png"))
             .ok()
             .map(|image| {
-                let rgba = image.to_rgba8();
+                let mut rgba = image.to_rgba8();
+                for pixel in rgba.pixels_mut() {
+                    let [r, g, b, a] = pixel.0;
+                    let luma =
+                        (0.299 * f32::from(r) + 0.587 * f32::from(g) + 0.114 * f32::from(b)).round()
+                            as u8;
+                    pixel.0 = [luma, luma, luma, a];
+                }
                 let size = [rgba.width() as usize, rgba.height() as usize];
                 let pixels = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
                 cc.egui_ctx
                     .load_texture("logo", pixels, egui::TextureOptions::LINEAR)
             });
+        let saved_dark = file_operations::load_theme().unwrap_or(true);
         Self {
             doc: Document::new(),
             buffer: String::new(),
-            theme: Theme::dark(),
+            theme: if saved_dark { Theme::dark() } else { Theme::light() },
             dialog: None,
             pending: None,
             allow_close: false,
@@ -257,6 +267,8 @@ impl BlockoApp {
             focus_editor: false,
             recents: file_operations::recent_files(),
             logo,
+            shot_done: false,
+            welcome_content_height: 0.0,
         }
     }
 
@@ -311,6 +323,9 @@ impl BlockoApp {
     }
 
     fn save(&mut self) -> bool {
+        if !self.doc.is_modified() {
+            return true;
+        }
         let current = self.doc.path().map(|path| path.to_path_buf());
         match current {
             Some(path) => match file_operations::write_text(&path, self.doc.text()) {
@@ -412,7 +427,7 @@ impl BlockoApp {
         let mut dark = self.theme.dark;
         let frame = Frame::new()
             .fill(self.theme.surface)
-            .inner_margin(Margin::symmetric(8, 4))
+            .inner_margin(Margin::symmetric(10, 5))
             .stroke(Stroke::new(1.0, self.theme.border));
         egui::Panel::top("barra_superior")
             .frame(frame)
@@ -464,7 +479,7 @@ impl BlockoApp {
                             self.sync_buffer();
                         }
                     });
-                    if primary_button(ui, "Guardar", &self.theme).clicked() {
+                    if ui.button("Guardar").clicked() {
                         self.save();
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -477,7 +492,7 @@ impl BlockoApp {
                         ui.separator();
                         if !self.show_welcome {
                             if self.doc.is_modified() {
-                                ui.label(RichText::new("•").color(self.theme.warning));
+                                ui.label(RichText::new("•").color(self.theme.text_primary));
                             }
                             let response = ui.label(
                                 RichText::new(self.doc.title()).color(self.theme.text_secondary),
@@ -492,13 +507,14 @@ impl BlockoApp {
         if dark != self.theme.dark {
             self.theme = if dark { Theme::dark() } else { Theme::light() };
             self.theme.set(&ctx);
+            file_operations::save_theme(dark);
         }
     }
 
     fn bottom_bar(&mut self, ui: &mut egui::Ui) {
         let frame = Frame::new()
             .fill(self.theme.surface)
-            .inner_margin(Margin::symmetric(8, 4))
+            .inner_margin(Margin::symmetric(10, 5))
             .stroke(Stroke::new(1.0, self.theme.border));
         egui::Panel::bottom("barra_inferior")
             .frame(frame)
@@ -516,10 +532,12 @@ impl BlockoApp {
                         ui.separator();
                         if self.doc.is_modified() {
                             ui.label(
-                                RichText::new("Cambios sin guardar").color(self.theme.warning),
+                                RichText::new("Cambios sin guardar")
+                                    .strong()
+                                    .color(self.theme.text_primary),
                             );
                         } else if self.doc.path().is_some() {
-                            ui.label(RichText::new("Guardado").color(self.theme.success));
+                            ui.label(RichText::new("Guardado").color(self.theme.text_muted));
                         } else {
                             ui.label(RichText::new("Documento nuevo").color(self.theme.text_muted));
                         }
@@ -540,55 +558,71 @@ impl BlockoApp {
                     .inner_margin(Margin::same(12)),
             )
             .show(ui, |ui| {
+                let measured = self.welcome_content_height;
+                let top = ((ui.available_height() - measured) * 0.48).clamp(48.0, 240.0);
                 ui.vertical_centered(|ui| {
-                    ui.add_space(56.0);
-                    if let Some(logo) = &self.logo {
-                        ui.add(egui::Image::new(logo).fit_to_exact_size(egui::vec2(96.0, 96.0)));
-                        ui.add_space(16.0);
-                    }
-                    ui.label(
-                        RichText::new("Lorkhan Blocko")
-                            .size(28.0)
-                            .color(self.theme.text_primary),
-                    );
-                    ui.add_space(4.0);
-                    ui.label(
-                        RichText::new("Escribí, guardá y continuá.")
-                            .color(self.theme.text_secondary),
-                    );
-                    ui.add_space(28.0);
-                    let (new_response, open_response) = welcome_buttons(ui, &self.theme);
-                    if new_response.clicked() {
-                        new_clicked = true;
-                    }
-                    if open_response.clicked() {
-                        open_clicked = true;
-                    }
-                    ui.add_space(40.0);
-                    if self.recents.is_empty() {
-                        ui.label(
-                            RichText::new("Todavía no hay archivos recientes.")
-                                .small()
-                                .color(self.theme.text_muted),
-                        );
-                    } else {
-                        ui.label(
-                            RichText::new("Archivos recientes")
-                                .small()
-                                .color(self.theme.text_muted),
-                        );
-                        ui.add_space(8.0);
-                        for entry in self.recents.clone() {
-                            let name = entry
-                                .file_name()
-                                .map(|name| name.to_string_lossy().into_owned())
-                                .unwrap_or_default();
-                            let path = entry.parent().map(display_path).unwrap_or_default();
-                            if recent_row(ui, &name, &path, &self.theme).clicked() {
-                                recent_clicked = Some(entry);
+                    ui.add_space(top);
+                    let content = ui.scope(|ui| {
+                        ui.vertical_centered(|ui| {
+                            if let Some(logo) = &self.logo {
+                                ui.add(
+                                    egui::Image::new(logo)
+                                        .fit_to_exact_size(egui::vec2(128.0, 128.0)),
+                                );
+                                ui.add_space(16.0);
                             }
-                        }
-                    }
+                            ui.label(
+                                RichText::new("Lorkhan Blocko")
+                                    .size(32.0)
+                                    .color(self.theme.text_primary),
+                            );
+                            ui.add_space(6.0);
+                            ui.label(
+                                RichText::new("Escribí, guardá y continuá.")
+                                    .size(15.0)
+                                    .color(self.theme.text_secondary),
+                            );
+                            ui.add_space(44.0);
+                            let (new_response, open_response) = welcome_buttons(ui, &self.theme);
+                            if new_response.clicked() {
+                                new_clicked = true;
+                            }
+                            if open_response.clicked() {
+                                open_clicked = true;
+                            }
+                            ui.add_space(56.0);
+                            let section_width = ui.available_width().min(860.0);
+                            ui.allocate_ui_with_layout(
+                                egui::vec2(section_width, ui.available_height()),
+                                Layout::top_down(Align::Min),
+                                |ui| {
+                                    ui.label(
+                                        RichText::new("Archivos recientes")
+                                            .size(12.0)
+                                            .color(self.theme.text_muted),
+                                    );
+                                    ui.add_space(10.0);
+                                    if self.recents.is_empty() {
+                                        empty_recents(ui, &self.theme);
+                                    } else {
+                                        for entry in self.recents.clone() {
+                                            let name = entry
+                                                .file_name()
+                                                .map(|name| name.to_string_lossy().into_owned())
+                                                .unwrap_or_default();
+                                            let path =
+                                                entry.parent().map(display_path).unwrap_or_default();
+                                            if recent_row(ui, &name, &path, &self.theme).clicked()
+                                            {
+                                                recent_clicked = Some(entry);
+                                            }
+                                        }
+                                    }
+                                },
+                            );
+                        });
+                    });
+                    self.welcome_content_height = content.response.rect.height();
                 });
             });
         if new_clicked {
@@ -622,7 +656,7 @@ impl BlockoApp {
                                 .desired_width(f32::INFINITY)
                                 .desired_rows(rows)
                                 .frame(Frame::NONE)
-                                .lock_focus(true),
+                                .lock_focus(false),
                         );
                         if response.changed() {
                             self.doc.apply_edit(&self.buffer);
@@ -644,8 +678,13 @@ impl BlockoApp {
                 let shown = message.clone();
                 let mut accepted = false;
                 let response = egui::Modal::new(Id::NULL.with("dialogo_error")).show(ctx, |ui| {
-                    ui.set_min_width(360.0);
-                    ui.label(RichText::new("Error").heading().color(self.theme.danger));
+                    ui.set_min_width(380.0);
+                    ui.label(
+                        RichText::new("Error")
+                            .heading()
+                            .strong()
+                            .color(self.theme.text_primary),
+                    );
                     ui.add_space(8.0);
                     ui.label(RichText::new(shown).color(self.theme.text_primary));
                     ui.add_space(16.0);
@@ -669,7 +708,7 @@ impl BlockoApp {
                 let response = egui::Modal::new(Id::NULL.with("dialogo_sin_guardar")).show(
                     ctx,
                     |ui| {
-                        ui.set_min_width(400.0);
+                        ui.set_min_width(420.0);
                         ui.label(
                             RichText::new("Cambios sin guardar")
                                 .heading()
@@ -690,7 +729,7 @@ impl BlockoApp {
                             if destructive_button(ui, "No guardar", &self.theme).clicked() {
                                 choice = Some(UnsavedChoice::Discard);
                             }
-                            if ui.button("Cancelar").clicked() {
+                            if ghost_button(ui, "Cancelar").clicked() {
                                 choice = Some(UnsavedChoice::Cancel);
                             }
                         });
@@ -740,6 +779,21 @@ impl eframe::App for BlockoApp {
         }
         self.sync_window_title(&ctx);
         self.dialogs(&ctx);
+        if !self.shot_done
+            && let Some(path) = std::env::var_os("BLOCKO_SHOT")
+        {
+            self.shot_done = true;
+            let path = PathBuf::from(path);
+            ctx.request_screenshot(move |img| {
+                if let Some(buf) = image::RgbaImage::from_raw(
+                    img.width() as u32,
+                    img.height() as u32,
+                    img.as_raw().to_vec(),
+                ) {
+                    let _ = image::DynamicImage::ImageRgba8(buf).save(&path);
+                }
+            });
+        }
         if self.first_frame {
             self.first_frame = false;
             let target_scale = desktop_scale().unwrap_or_else(|| ctx.pixels_per_point());
@@ -832,9 +886,9 @@ fn row_background(
     if !enabled {
         None
     } else if response.is_pointer_button_down_on() {
-        Some(theme::mix(theme.surface_raised, theme.bg, 0.55))
+        Some(theme::mix(theme.surface, theme.bg, 0.6))
     } else if response.hovered() {
-        Some(theme::mix(theme.surface_raised, theme.text_primary, 0.07))
+        Some(theme::mix(theme.surface, theme.text_primary, 0.08))
     } else {
         None
     }
@@ -847,15 +901,15 @@ fn row_button(
     enabled: bool,
     theme: &Theme,
 ) -> egui::Response {
-    let width = ui.available_width().max(240.0);
+    let width = ui.available_width().max(260.0);
     let (rect, response) = ui
         .add_enabled_ui(enabled, |ui| {
-            ui.allocate_exact_size(egui::vec2(width, 30.0), egui::Sense::click())
+            ui.allocate_exact_size(egui::vec2(width, 32.0), egui::Sense::click())
         })
         .inner;
     if let Some(bg) = row_background(&response, enabled, theme) {
         ui.painter()
-            .rect_filled(rect, egui::CornerRadius::same(6), bg);
+            .rect_filled(rect, egui::CornerRadius::same(2), bg);
     }
     let label_color = if enabled {
         theme.text_primary
@@ -881,22 +935,51 @@ fn row_button(
     response
 }
 
+fn empty_recents(ui: &mut egui::Ui, theme: &Theme) {
+    let size = egui::vec2(ui.available_width(), 150.0);
+    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    ui.painter().rect_stroke(
+        rect,
+        egui::CornerRadius::same(2),
+        Stroke::new(1.0, theme.border),
+        egui::StrokeKind::Inside,
+    );
+    ui.painter().text(
+        rect.center() + egui::vec2(0.0, -10.0),
+        egui::Align2::CENTER_CENTER,
+        "Todavía no hay archivos recientes.",
+        button_font(ui),
+        theme.text_secondary,
+    );
+    ui.painter().text(
+        rect.center() + egui::vec2(0.0, 12.0),
+        egui::Align2::CENTER_CENTER,
+        "Los archivos que abras van a aparecer acá.",
+        small_font(ui),
+        theme.text_muted,
+    );
+}
+
 fn recent_row(ui: &mut egui::Ui, name: &str, path: &str, theme: &Theme) -> egui::Response {
-    let width = ui.available_width().min(560.0);
-    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, 48.0), egui::Sense::click());
+    let width = ui.available_width().min(860.0);
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, 52.0), egui::Sense::click());
     if let Some(bg) = row_background(&response, true, theme) {
         ui.painter()
-            .rect_filled(rect, egui::CornerRadius::same(6), bg);
+            .rect_filled(rect, egui::CornerRadius::same(2), bg);
     }
+    ui.painter().line_segment(
+        [rect.left_bottom(), rect.right_bottom()],
+        Stroke::new(1.0, theme.border),
+    );
     ui.painter().text(
-        rect.left_top() + egui::vec2(12.0, 10.0),
+        rect.left_top() + egui::vec2(14.0, 10.0),
         egui::Align2::LEFT_TOP,
         name,
         button_font(ui),
         theme.text_primary,
     );
     ui.painter().text(
-        rect.left_top() + egui::vec2(12.0, 28.0),
+        rect.left_top() + egui::vec2(14.0, 30.0),
         egui::Align2::LEFT_TOP,
         path,
         small_font(ui),
@@ -907,23 +990,26 @@ fn recent_row(ui: &mut egui::Ui, name: &str, path: &str, theme: &Theme) -> egui:
 
 fn chip(ui: &mut egui::Ui, label: &str, selected: bool, theme: &Theme) -> egui::Response {
     let color = if selected {
-        theme.accent
+        theme.text_primary
     } else {
-        theme.text_secondary
+        theme.text_muted
     };
     let galley = ui
         .ctx()
         .fonts_mut(|fonts| fonts.layout_no_wrap(label.to_owned(), button_font(ui), color));
-    let desired = galley.size() + egui::vec2(16.0, 8.0);
+    let desired = galley.size() + egui::vec2(14.0, 8.0);
     let (rect, response) = ui.allocate_exact_size(desired, egui::Sense::click());
-    let bg = if selected {
-        Some(theme::mix(theme.surface_raised, theme.accent, 0.12))
-    } else {
-        row_background(&response, true, theme)
-    };
-    if let Some(bg) = bg {
+    if selected {
+        ui.painter().line_segment(
+            [
+                rect.left_bottom() + egui::vec2(0.0, -1.0),
+                rect.right_bottom() + egui::vec2(0.0, -1.0),
+            ],
+            Stroke::new(1.0, theme.text_primary),
+        );
+    } else if let Some(bg) = row_background(&response, true, theme) {
         ui.painter()
-            .rect_filled(rect, egui::CornerRadius::same(6), bg);
+            .rect_filled(rect, egui::CornerRadius::same(2), bg);
     }
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, color);
@@ -934,15 +1020,19 @@ fn welcome_buttons(ui: &mut egui::Ui, theme: &Theme) -> (egui::Response, egui::R
     let width_of = |ui: &egui::Ui, text: &str| {
         ui.ctx()
             .fonts_mut(|fonts| {
-                fonts.layout_no_wrap(text.to_owned(), button_font(ui), theme.text_primary)
+                fonts.layout_no_wrap(
+                    text.to_owned(),
+                    egui::FontId::new(15.0, egui::FontFamily::Proportional),
+                    theme.text_primary,
+                )
             })
             .size()
             .x
-            + 44.0
+            + 72.0
     };
     let width_new = width_of(ui, "Nuevo documento");
     let width_open = width_of(ui, "Abrir archivo…");
-    let height = 34.0;
+    let height = 48.0;
     let gap = 12.0;
     let (row, _) = ui.allocate_exact_size(
         egui::vec2(width_new + gap + width_open, height),
@@ -951,7 +1041,7 @@ fn welcome_buttons(ui: &mut egui::Ui, theme: &Theme) -> (egui::Response, egui::R
     let response_new = with_primary_visuals(ui, theme, |ui| {
         ui.put(
             egui::Rect::from_min_size(row.min, egui::vec2(width_new, height)),
-            Button::new(RichText::new("Nuevo documento").strong()),
+            Button::new(RichText::new("Nuevo documento").strong().size(15.0)),
         )
     });
     let response_open = ui.put(
@@ -959,7 +1049,7 @@ fn welcome_buttons(ui: &mut egui::Ui, theme: &Theme) -> (egui::Response, egui::R
             row.min + egui::vec2(width_new + gap, 0.0),
             egui::vec2(width_open, height),
         ),
-        Button::new("Abrir archivo…"),
+        Button::new(RichText::new("Abrir archivo…").size(15.0)),
     );
     (response_new, response_open)
 }
@@ -998,7 +1088,14 @@ fn with_primary_visuals<T>(
 
 fn destructive_button(ui: &mut egui::Ui, label: &str, theme: &Theme) -> egui::Response {
     ui.add(
-        Button::new(RichText::new(label).color(theme.danger))
-            .stroke(Stroke::new(1.0, theme.danger)),
+        Button::new(RichText::new(label).strong().color(theme.text_primary))
+            .stroke(Stroke::new(
+                1.0,
+                theme::mix(theme.border, theme.text_primary, 0.35),
+            )),
     )
+}
+
+fn ghost_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
+    ui.add(Button::new(label).stroke(Stroke::NONE))
 }

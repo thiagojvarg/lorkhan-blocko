@@ -137,6 +137,33 @@ fn remember_recent_in(file: &Path, path: &Path) {
     fs::write(file, text).ok();
 }
 
+fn theme_file() -> Option<PathBuf> {
+    Some(data_dir()?.join("theme.txt"))
+}
+
+pub fn load_theme() -> Option<bool> {
+    let file = theme_file()?;
+    fs::read_to_string(file).ok().and_then(|text| {
+        let t = text.trim();
+        if t == "dark" {
+            Some(true)
+        } else if t == "light" {
+            Some(false)
+        } else {
+            None
+        }
+    })
+}
+
+pub fn save_theme(dark: bool) {
+    if let Some(file) = theme_file() {
+        if let Some(dir) = file.parent() {
+            fs::create_dir_all(dir).ok();
+        }
+        fs::write(file, if dark { "dark" } else { "light" }).ok();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{load_recents, read_text, remember_recent_in, with_txt_extension, write_text};

@@ -1,7 +1,28 @@
-/target
-.commandcode/
+# Cargo
+target/
+Cargo.lock
 
-# Capturas de revisión de interfaz
-screen.jpg
-2dacaptura.jpg
-ejemploparatamaño.jpg
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+*.deb
+*.AppImage
+*.msi
+*.exe
+*.dmg
+*.pkg
+
+# Logs
+*.log
+
+# Test output
+coverage/

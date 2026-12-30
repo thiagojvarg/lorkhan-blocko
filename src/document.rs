@@ -22,7 +22,6 @@ impl Default for Document {
         Self::new()
     }
 }
-
 impl Document {
     pub fn new() -> Self {
         Self {
