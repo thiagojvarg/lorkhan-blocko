@@ -2,6 +2,8 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+const MAX_FILE_SIZE: u64 = 10 * 1024 * 1024; // 10 MB
+
 pub fn open_dialog() -> Option<PathBuf> {
     rfd::FileDialog::new()
         .add_filter("Texto plano", &["txt", "text", "log"])
@@ -36,6 +38,20 @@ fn with_txt_extension(path: PathBuf) -> PathBuf {
 }
 
 pub fn read_text(path: &Path) -> Result<String, String> {
+    let meta = fs::metadata(path).map_err(|error| {
+        format!(
+            "No se pudo abrir «{}»: {}.",
+            path.display(),
+            describe(error)
+        )
+    })?;
+    if meta.len() > MAX_FILE_SIZE {
+        return Err(format!(
+            "El archivo «{}» supera el límite de 10 MB ({} MB).",
+            path.display(),
+            meta.len() / (1024 * 1024)
+        ));
+    }
     let bytes = fs::read(path).map_err(|error| {
         format!(
             "No se pudo abrir «{}»: {}.",
@@ -43,12 +59,13 @@ pub fn read_text(path: &Path) -> Result<String, String> {
             describe(error)
         )
     })?;
-    String::from_utf8(bytes).map_err(|_| {
+    let text = String::from_utf8(bytes).map_err(|_| {
         format!(
             "«{}» no es un archivo de texto UTF-8 válido.",
             path.display()
         )
-    })
+    })?;
+    Ok(text.replace("\r\n", "\n"))
 }
 
 pub fn write_text(path: &Path, text: &str) -> Result<(), String> {
@@ -67,7 +84,7 @@ fn describe(error: std::io::Error) -> &'static str {
         ErrorKind::PermissionDenied => "permiso denegado",
         ErrorKind::AlreadyExists => "el archivo ya existe",
         ErrorKind::InvalidData => "los datos no son válidos",
-        ErrorKind::WriteZero => "no se pudo escribir el contenido",
+        ErrorKind::WriteZero => "disco lleno",
         ErrorKind::Interrupted => "la operación fue interrumpida",
         ErrorKind::OutOfMemory => "no hay memoria disponible",
         _ => "error de entrada y salida",

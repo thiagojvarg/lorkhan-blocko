@@ -372,6 +372,7 @@ impl BlockoApp {
         let mut open = false;
         let mut undo = false;
         let mut redo = false;
+        let mut toggle_theme = false;
         ctx.input_mut(|input| {
             save_as = input.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::S);
             save = input.consume_key(Modifiers::COMMAND, Key::S);
@@ -379,6 +380,7 @@ impl BlockoApp {
             open = input.consume_key(Modifiers::COMMAND, Key::O);
             undo = input.consume_key(Modifiers::COMMAND, Key::Z);
             redo = input.consume_key(Modifiers::COMMAND, Key::Y);
+            toggle_theme = input.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::T);
         });
         if save_as {
             self.save_as();
@@ -398,6 +400,11 @@ impl BlockoApp {
         if redo {
             self.doc.redo();
             self.sync_buffer();
+        }
+        if toggle_theme {
+            self.theme = if self.theme.dark { Theme::light() } else { Theme::dark() };
+            self.theme.set(ctx);
+            file_operations::save_theme(self.theme.dark);
         }
     }
 
@@ -479,9 +486,6 @@ impl BlockoApp {
                             self.sync_buffer();
                         }
                     });
-                    if ui.button("Guardar").clicked() {
-                        self.save();
-                    }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if chip(ui, "Oscuro", dark, &self.theme).clicked() {
                             dark = true;
@@ -763,6 +767,20 @@ impl BlockoApp {
             }
         }
     }
+
+    fn handle_dropped_files(&mut self, ctx: &egui::Context) {
+        if self.dialog.is_some() {
+            return;
+        }
+        ctx.input(|input| {
+            for file in &input.raw.dropped_files {
+                let path = file.path();
+                if path.extension().map_or(false, |ext| ext == "txt") {
+                    self.request(ctx, PendingAction::Open(path.to_path_buf()));
+                }
+            }
+        });
+    }
 }
 
 impl eframe::App for BlockoApp {
@@ -770,6 +788,7 @@ impl eframe::App for BlockoApp {
         let ctx = ui.ctx().clone();
         self.handle_shortcuts(&ctx);
         self.handle_close_request(&ctx);
+        self.handle_dropped_files(&ctx);
         if self.show_welcome {
             self.welcome(ui);
         } else {
