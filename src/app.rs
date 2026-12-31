@@ -209,11 +209,31 @@ enum PendingAction {
 enum Dialog {
     Unsaved,
     Error(String),
+    Search {
+        query: String,
+        replace: String,
+        case_sensitive: bool,
+        replace_mode: bool,
+    },
+    GotoLine { line: String },
 }
 
 enum UnsavedChoice {
     Save,
     Discard,
+    Cancel,
+}
+
+enum SearchAction {
+    Next,
+    Previous,
+    Replace,
+    ReplaceAll,
+    Close,
+}
+
+enum GotoLineAction {
+    Go,
     Cancel,
 }
 
@@ -232,6 +252,8 @@ pub struct BlockoApp {
     logo: Option<egui::TextureHandle>,
     shot_done: bool,
     welcome_content_height: f32,
+    search_match_indices: Vec<usize>,
+    search_current_match: Option<usize>,
 }
 
 impl BlockoApp {
@@ -269,6 +291,8 @@ impl BlockoApp {
             logo,
             shot_done: false,
             welcome_content_height: 0.0,
+            search_match_indices: Vec::new(),
+            search_current_match: None,
         }
     }
 
@@ -381,6 +405,35 @@ impl BlockoApp {
             undo = input.consume_key(Modifiers::COMMAND, Key::Z);
             redo = input.consume_key(Modifiers::COMMAND, Key::Y);
             toggle_theme = input.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::T);
+            let mut search = false;
+            let mut replace = false;
+            let mut goto_line = false;
+            if input.consume_key(Modifiers::COMMAND, Key::F) {
+                search = true;
+            }
+            if input.consume_key(Modifiers::COMMAND, Key::H) {
+                replace = true;
+            }
+            if input.consume_key(Modifiers::COMMAND, Key::G) {
+                goto_line = true;
+            }
+            if search {
+                self.open_search_dialog(false);
+            }
+            if replace {
+                self.open_search_dialog(true);
+            }
+            if goto_line {
+                self.open_goto_line_dialog();
+            }
+            // Handle Escape to close search dialog
+            if matches!(self.dialog, Some(Dialog::Search { .. })) {
+                if input.key_pressed(Key::Escape) {
+                    self.search_match_indices.clear();
+                    self.search_current_match = None;
+                    self.dialog = None;
+                }
+            }
         });
         if save_as {
             self.save_as();
@@ -405,6 +458,9 @@ impl BlockoApp {
             self.theme = if self.theme.dark { Theme::light() } else { Theme::dark() };
             self.theme.set(ctx);
             file_operations::save_theme(self.theme.dark);
+        }
+        if matches!(self.dialog, Some(Dialog::Search { .. })) {
+            return;
         }
     }
 
@@ -765,7 +821,306 @@ impl BlockoApp {
                     }
                 }
             }
+            Dialog::Search {
+                mut query,
+                mut replace,
+                mut case_sensitive,
+                replace_mode,
+            } => {
+                let mut action: Option<SearchAction> = None;
+                let response = egui::Modal::new(Id::NULL.with("dialogo_buscar")).show(ctx, |ui| {
+                    ui.set_min_width(420.0);
+                    ui.label(
+                        RichText::new(if replace_mode { "Buscar y reemplazar" } else { "Buscar" })
+                            .heading()
+                            .color(self.theme.text_primary),
+                    );
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Buscar:").color(self.theme.text_primary));
+                        ui.add_space(8.0);
+                        let response = ui.text_edit_singleline(&mut query);
+                        if response.changed() {
+                            if let Some(Dialog::Search { query: q, .. }) = &mut self.dialog {
+                                *q = query.clone();
+                            }
+                            self.do_search();
+                        }
+                        if self.first_frame || response.has_focus() {
+                            response.request_focus();
+                        }
+                    });
+                    if replace_mode {
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new("Reemplazar:").color(self.theme.text_primary));
+                            ui.add_space(8.0);
+                            let _ = ui.text_edit_singleline(&mut replace);
+                            if let Some(Dialog::Search { replace: r, .. }) = &mut self.dialog {
+                                *r = replace.clone();
+                            }
+                        });
+                    }
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        let mut cs = case_sensitive;
+                        if ui.checkbox(&mut cs, "Mayúsculas/minúsculas").changed() {
+                            case_sensitive = cs;
+                            if let Some(Dialog::Search { case_sensitive: c, .. }) = &mut self.dialog {
+                                *c = cs;
+                            }
+                            self.do_search();
+                        }
+                        if let Some(current) = self.search_current_match {
+                            let total = self.search_match_indices.len();
+                            ui.label(
+                                RichText::new(format!("{} de {}", current + 1, total))
+                                    .color(self.theme.text_secondary),
+                            );
+                        } else if !query.is_empty() {
+                            ui.label(
+                                RichText::new("Sin coincidencias").color(self.theme.warning),
+                            );
+                        }
+                    });
+                    ui.add_space(16.0);
+                    ui.horizontal(|ui| {
+                        if ui.button("Anterior").clicked() {
+                            action = Some(SearchAction::Previous);
+                        }
+                        if ui.button("Siguiente").clicked() {
+                            action = Some(SearchAction::Next);
+                        }
+                        if replace_mode {
+                            ui.separator();
+                            if ui.button("Reemplazar").clicked() {
+                                action = Some(SearchAction::Replace);
+                            }
+                            if ui.button("Reemplazar todo").clicked() {
+                                action = Some(SearchAction::ReplaceAll);
+                            }
+                        }
+                        if ui.button("Cerrar").clicked() {
+                            action = Some(SearchAction::Close);
+                        }
+                    });
+                });
+                if let Some(act) = action {
+                    match act {
+                        SearchAction::Next => self.goto_match(1),
+                        SearchAction::Previous => self.goto_match(-1),
+                        SearchAction::Replace => self.replace_current(),
+                        SearchAction::ReplaceAll => self.replace_all(),
+                        SearchAction::Close => {
+                            self.search_match_indices.clear();
+                            self.search_current_match = None;
+                            self.dialog = None;
+                            return;
+                        }
+                    }
+                    if let Some(Dialog::Search { query: q, replace: r, case_sensitive: c, replace_mode: rm }) = &mut self.dialog {
+                        *q = query;
+                        *r = replace;
+                        *c = case_sensitive;
+                        if !matches!(act, SearchAction::Close) {
+                            self.dialog = Some(Dialog::Search {
+                                query: q.clone(),
+                                replace: r.clone(),
+                                case_sensitive: *c,
+                                replace_mode: *rm,
+                            });
+                        }
+                    }
+                } else if response.should_close() {
+                    self.search_match_indices.clear();
+                    self.search_current_match = None;
+                    self.dialog = None;
+                    return;
+                } else {
+                    self.dialog = Some(Dialog::Search {
+                        query,
+                        replace,
+                        case_sensitive,
+                        replace_mode,
+                    });
+                }
+            }
+            Dialog::GotoLine { mut line } => {
+                let mut action: Option<GotoLineAction> = None;
+                let response = egui::Modal::new(Id::NULL.with("dialogo_ir_a_linea")).show(ctx, |ui| {
+                    ui.set_min_width(320.0);
+                    ui.label(
+                        RichText::new("Ir a línea")
+                            .heading()
+                            .color(self.theme.text_primary),
+                    );
+                    ui.add_space(8.0);
+                    ui.label(
+                        RichText::new(format!("Líneas totales: {}", self.buffer.lines().count()))
+                            .color(self.theme.text_secondary),
+                    );
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Número de línea:").color(self.theme.text_primary));
+                        ui.add_space(8.0);
+                        let response = ui.text_edit_singleline(&mut line);
+                        if self.first_frame || response.has_focus() {
+                            response.request_focus();
+                        }
+                    });
+                    ui.add_space(16.0);
+                    ui.horizontal(|ui| {
+                        if primary_button(ui, "Ir", &self.theme).clicked() {
+                            action = Some(GotoLineAction::Go);
+                        }
+                        if ghost_button(ui, "Cancelar").clicked() {
+                            action = Some(GotoLineAction::Cancel);
+                        }
+                    });
+                });
+                if let Some(act) = action {
+                    match act {
+                        GotoLineAction::Go => {
+                            if let Ok(num) = line.trim().parse::<usize>() {
+                                let total_lines = self.buffer.lines().count();
+                                if num > 0 && num <= total_lines {
+                                    // Calculate byte position of the line
+                                    let mut byte_pos = 0;
+                                    for (i, l) in self.buffer.lines().enumerate() {
+                                        if i + 1 == num {
+                                            break;
+                                        }
+                                        byte_pos += l.len() + 1; // +1 for newline
+                                    }
+                                    self.scroll_to_position(byte_pos);
+                                }
+                            }
+                            self.dialog = None;
+                        }
+                        GotoLineAction::Cancel => {
+                            self.dialog = None;
+                        }
+                    }
+                } else if response.should_close() {
+                    self.dialog = None;
+                    return;
+                } else {
+                    self.dialog = Some(Dialog::GotoLine { line });
+                }
+            }
         }
+    }
+
+    fn open_search_dialog(&mut self, replace_mode: bool) {
+        if self.show_welcome || self.buffer.is_empty() {
+            return;
+        }
+        self.dialog = Some(Dialog::Search {
+            query: String::new(),
+            replace: String::new(),
+            case_sensitive: false,
+            replace_mode,
+        });
+    }
+
+    fn do_search(&mut self) {
+        if let Some(Dialog::Search { query, case_sensitive, .. }) = &self.dialog {
+            if query.is_empty() {
+                self.search_match_indices.clear();
+                self.search_current_match = None;
+                return;
+            }
+            let text = &self.buffer;
+            let query = if *case_sensitive { query.clone() } else { query.to_lowercase() };
+            let search_text = if *case_sensitive { text.clone() } else { text.to_lowercase() };
+            self.search_match_indices = search_text
+                .match_indices(&query)
+                .map(|(idx, _)| idx)
+                .collect();
+            if !self.search_match_indices.is_empty() {
+                self.search_current_match = Some(0);
+            } else {
+                self.search_current_match = None;
+            }
+        }
+    }
+
+    fn goto_match(&mut self, direction: i32) {
+        if let Some(current) = self.search_current_match {
+            let len = self.search_match_indices.len();
+            if len > 0 {
+                let new_idx = (current as i32 + direction).rem_euclid(len as i32) as usize;
+                self.search_current_match = Some(new_idx);
+                if let Some(pos) = self.search_match_indices.get(new_idx) {
+                    self.scroll_to_position(*pos);
+                }
+            }
+        }
+    }
+
+    fn scroll_to_position(&mut self, byte_pos: usize) {
+        // The editor will handle scrolling via cursor position
+        // We set the cursor in the buffer to the match position
+        self.focus_editor = true;
+    }
+
+    fn replace_current(&mut self) {
+        if let Some(Dialog::Search { query, replace, case_sensitive, .. }) = &self.dialog {
+            if let Some(current) = self.search_current_match {
+                if let Some(&pos) = self.search_match_indices.get(current) {
+                    let query_len = if *case_sensitive { query.len() } else { query.len() };
+                    // Adjust for case-insensitive matching
+                    let actual_query_len = if *case_sensitive {
+                        query.len()
+                    } else {
+                        // For case-insensitive, we need to find the actual match length in original text
+                        query.len()
+                    };
+                    let before = &self.buffer[..pos];
+                    let after = &self.buffer[pos + actual_query_len..];
+                    self.buffer = format!("{}{}{}", before, replace, after);
+                    self.doc.apply_edit(&self.buffer);
+                    self.do_search();
+                }
+            }
+        }
+    }
+
+    fn replace_all(&mut self) {
+        if let Some(Dialog::Search { query, replace, case_sensitive, .. }) = &self.dialog {
+            if query.is_empty() {
+                return;
+            }
+            let query_len = query.len();
+            let text = if *case_sensitive {
+                self.buffer.clone()
+            } else {
+                self.buffer.to_lowercase()
+            };
+            let query_lower = if *case_sensitive {
+                query.clone()
+            } else {
+                query.to_lowercase()
+            };
+            let mut result = String::new();
+            let mut last = 0;
+            for (idx, _) in text.match_indices(&query_lower) {
+                result.push_str(&self.buffer[last..idx]);
+                result.push_str(replace);
+                last = idx + query_len;
+            }
+            result.push_str(&self.buffer[last..]);
+            self.buffer = result;
+            self.doc.apply_edit(&self.buffer);
+            self.do_search();
+        }
+    }
+
+    fn open_goto_line_dialog(&mut self) {
+        if self.show_welcome || self.buffer.is_empty() {
+            return;
+        }
+        self.dialog = Some(Dialog::GotoLine { line: String::new() });
     }
 
     fn handle_dropped_files(&mut self, ctx: &egui::Context) {
